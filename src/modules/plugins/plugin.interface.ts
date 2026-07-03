@@ -1,9 +1,20 @@
 // src/modules/plugins/plugin.interface.ts
 
+import { IsNotEmpty, IsString, IsBoolean, IsNumber, IsArray, IsObject, ValidateNested } from 'class-validator';
+import { Type } from 'class-transformer';
+
 export class PluginCapabilities {
+    @IsArray()
+    @IsString({ each: true })
     network: string[];
+
+    @IsBoolean()
     filesystem: boolean;
+
+    @IsBoolean()
     secrets: boolean;
+
+    @IsNumber()
     executionTimeLimit: number; // ms
 }
 
@@ -15,8 +26,16 @@ export interface FlowForgePlugin {
 }
 
 export class PluginManifest {
+    @IsString()
+    @IsNotEmpty()
     id: string;
+
+    @IsString()
+    @IsNotEmpty()
     version: string;
+
+    @IsObject()
+    @ValidateNested()
+    @Type(() => PluginCapabilities)
     capabilities: PluginCapabilities;
 }
-
