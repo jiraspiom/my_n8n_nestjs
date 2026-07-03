@@ -2,8 +2,278 @@
   "workflows": {
     "undefined": [
       {}
+    ],
+    "order-workflow": [
+      {
+        "id": "order-workflow",
+        "version": "1.0.0",
+        "nodes": [
+          {
+            "id": "getOrder",
+            "type": "http.request",
+            "inputs": {
+              "url": "https://jsonplaceholder.typicode.com/posts/1",
+              "method": "GET"
+            },
+            "outputs": {
+              "success": "object"
+            }
+          },
+          {
+            "id": "transformData",
+            "type": "data.transform",
+            "inputs": {
+              "template": {
+                "status": "ok",
+                "title": "titulo"
+              }
+            },
+            "outputs": {
+              "output": "object"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "getOrder.success",
+            "to": "transformData.input"
+          }
+        ]
+      }
     ]
   },
-  "executions": {},
-  "checkpoints": {}
+  "executions": {
+    "exec_1783083975456_3556": {
+      "executionId": "exec_1783083975456_3556",
+      "workflowId": "order-workflow",
+      "version": "1.0.0",
+      "status": "completed",
+      "context": {
+        "$inputs": {},
+        "getOrder": {
+          "success": {
+            "userId": 1,
+            "id": 1,
+            "title": "sunt aut facere repellat provident occaecati excepturi optio reprehenderit",
+            "body": "quia et suscipit\nsuscipit recusandae consequuntur expedita et cum\nreprehenderit molestiae ut ut quas totam\nnostrum rerum est autem sunt rem eveniet architecto"
+          },
+          "statusCode": 200
+        },
+        "transformData": {
+          "i_input": {
+            "userId": 1,
+            "id": 1,
+            "title": "sunt aut facere repellat provident occaecati excepturi optio reprehenderit",
+            "body": "quia et suscipit\nsuscipit recusandae consequuntur expedita et cum\nreprehenderit molestiae ut ut quas totam\nnostrum rerum est autem sunt rem eveniet architecto"
+          },
+          "output": {
+            "status": "ok",
+            "title": "titulo"
+          }
+        }
+      },
+      "executedNodes": {
+        "getOrder": "completed",
+        "transformData": "completed"
+      },
+      "ip": 5,
+      "events": [
+        {
+          "type": "workflow.started",
+          "timestamp": "2026-07-03T13:06:15.470Z",
+          "details": {
+            "executionId": "exec_1783083975456_3556",
+            "workflowId": "order-workflow",
+            "version": "1.0.0"
+          }
+        },
+        {
+          "type": "node.started",
+          "timestamp": "2026-07-03T13:06:15.521Z",
+          "details": {
+            "nodeId": "getOrder",
+            "type": "http.request"
+          }
+        },
+        {
+          "type": "node.completed",
+          "timestamp": "2026-07-03T13:06:15.631Z",
+          "details": {
+            "nodeId": "getOrder",
+            "type": "http.request",
+            "outputs": {
+              "success": {
+                "userId": 1,
+                "id": 1,
+                "title": "sunt aut facere repellat provident occaecati excepturi optio reprehenderit",
+                "body": "quia et suscipit\nsuscipit recusandae consequuntur expedita et cum\nreprehenderit molestiae ut ut quas totam\nnostrum rerum est autem sunt rem eveniet architecto"
+              },
+              "statusCode": 200
+            }
+          }
+        },
+        {
+          "type": "node.started",
+          "timestamp": "2026-07-03T13:06:15.747Z",
+          "details": {
+            "nodeId": "transformData",
+            "type": "data.transform"
+          }
+        },
+        {
+          "type": "node.completed",
+          "timestamp": "2026-07-03T13:06:15.747Z",
+          "details": {
+            "nodeId": "transformData",
+            "type": "data.transform",
+            "outputs": {
+              "output": {
+                "status": "ok",
+                "title": "titulo"
+              }
+            }
+          }
+        },
+        {
+          "type": "workflow.completed",
+          "timestamp": "2026-07-03T13:06:15.813Z",
+          "details": {
+            "workflowId": "order-workflow",
+            "outputs": {}
+          }
+        }
+      ],
+      "logs": [
+        {
+          "timestamp": "2026-07-03T13:06:15.456Z",
+          "level": "info",
+          "message": "VM initialized for execution ID: exec_1783083975456_3556"
+        },
+        {
+          "timestamp": "2026-07-03T13:06:15.459Z",
+          "level": "info",
+          "message": "Running OP START_WORKFLOW: Start execution of workflow: order-workflow"
+        },
+        {
+          "timestamp": "2026-07-03T13:06:15.521Z",
+          "level": "info",
+          "message": "Running OP EXEC_NODE: Execute node \"getOrder\" (http.request)"
+        },
+        {
+          "timestamp": "2026-07-03T13:06:15.522Z",
+          "level": "info",
+          "message": "Making HTTP Request: GET https://jsonplaceholder.typicode.com/posts/1",
+          "nodeId": "getOrder"
+        },
+        {
+          "timestamp": "2026-07-03T13:06:15.630Z",
+          "level": "info",
+          "message": "HTTP Request success. Status: 200",
+          "nodeId": "getOrder"
+        },
+        {
+          "timestamp": "2026-07-03T13:06:15.694Z",
+          "level": "info",
+          "message": "Running OP SET: Bind input: transformData.input = $context.getOrder.success"
+        },
+        {
+          "timestamp": "2026-07-03T13:06:15.695Z",
+          "level": "info",
+          "message": "SET instruction: resolved transformData.input = {\"userId\":1,\"id\":1,\"title\":\"sunt aut facere repellat provident occaecati excepturi optio reprehenderit\",\"body\":\"quia et suscipit\\nsuscipit recusandae consequuntur expedita et cum\\nreprehenderit molestiae ut ut quas totam\\nnostrum rerum est autem sunt rem eveniet architecto\"}"
+        },
+        {
+          "timestamp": "2026-07-03T13:06:15.746Z",
+          "level": "info",
+          "message": "Running OP EXEC_NODE: Execute node \"transformData\" (data.transform)"
+        },
+        {
+          "timestamp": "2026-07-03T13:06:15.747Z",
+          "level": "info",
+          "message": "Data transform completed: {\"status\":\"ok\",\"title\":\"titulo\"}",
+          "nodeId": "transformData"
+        },
+        {
+          "timestamp": "2026-07-03T13:06:15.813Z",
+          "level": "info",
+          "message": "Running OP END_WORKFLOW: End execution of workflow"
+        }
+      ],
+      "outputs": {}
+    }
+  },
+  "checkpoints": {
+    "exec_1783083975456_3556": [
+      {
+        "checkpointId": "cp_1783083975457_231",
+        "executionId": "exec_1783083975456_3556",
+        "timestamp": "2026-07-03T13:06:15.457Z",
+        "vmState": {
+          "instructionPointer": 0,
+          "context": {
+            "$inputs": {}
+          },
+          "executedNodes": {}
+        }
+      },
+      {
+        "checkpointId": "cp_1783083975631_962",
+        "executionId": "exec_1783083975456_3556",
+        "timestamp": "2026-07-03T13:06:15.631Z",
+        "vmState": {
+          "instructionPointer": 2,
+          "context": {
+            "$inputs": {},
+            "getOrder": {
+              "success": {
+                "userId": 1,
+                "id": 1,
+                "title": "sunt aut facere repellat provident occaecati excepturi optio reprehenderit",
+                "body": "quia et suscipit\nsuscipit recusandae consequuntur expedita et cum\nreprehenderit molestiae ut ut quas totam\nnostrum rerum est autem sunt rem eveniet architecto"
+              },
+              "statusCode": 200
+            }
+          },
+          "executedNodes": {
+            "getOrder": "completed"
+          }
+        }
+      },
+      {
+        "checkpointId": "cp_1783083975747_315",
+        "executionId": "exec_1783083975456_3556",
+        "timestamp": "2026-07-03T13:06:15.747Z",
+        "vmState": {
+          "instructionPointer": 4,
+          "context": {
+            "$inputs": {},
+            "getOrder": {
+              "success": {
+                "userId": 1,
+                "id": 1,
+                "title": "sunt aut facere repellat provident occaecati excepturi optio reprehenderit",
+                "body": "quia et suscipit\nsuscipit recusandae consequuntur expedita et cum\nreprehenderit molestiae ut ut quas totam\nnostrum rerum est autem sunt rem eveniet architecto"
+              },
+              "statusCode": 200
+            },
+            "transformData": {
+              "i_input": {
+                "userId": 1,
+                "id": 1,
+                "title": "sunt aut facere repellat provident occaecati excepturi optio reprehenderit",
+                "body": "quia et suscipit\nsuscipit recusandae consequuntur expedita et cum\nreprehenderit molestiae ut ut quas totam\nnostrum rerum est autem sunt rem eveniet architecto"
+              },
+              "output": {
+                "status": "ok",
+                "title": "titulo"
+              }
+            }
+          },
+          "executedNodes": {
+            "getOrder": "completed",
+            "transformData": "completed"
+          }
+        }
+      }
+    ]
+  }
 }

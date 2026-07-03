@@ -2,3 +2,5 @@ node_modules
 dist
 .vs
 .env
+coverage
+data
