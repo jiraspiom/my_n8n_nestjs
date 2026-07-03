@@ -1,5 +1,8 @@
 // src/core/types.ts
 
+
+import { IsNotEmpty, IsString, IsEmpty } from "class-validator";
+
 export type PrimitiveType = 'string' | 'number' | 'boolean' | 'object' | 'array';
 
 export interface WorkflowInputDef {
@@ -11,23 +14,47 @@ export interface WorkflowOutputDef {
 }
 
 export class NodeDef {
+    @IsString()
+    @IsNotEmpty()
     id: string;
+
+    @IsString()
+    @IsNotEmpty()
     type: string;
+
     inputs?: Record<string, any>;
     outputs?: Record<string, PrimitiveType | string>;
 }
 
 export class EdgeDef {
+    @IsString()
+    @IsNotEmpty()
     from: string; // e.g. "nodeA.outputPort"
+
+    @IsString()
+    @IsNotEmpty()
     to: string;   // e.g. "nodeB.inputPort"
 }
 
 export class WorkflowDefinition {
+    @IsString()
+    @IsNotEmpty()
     id: string;
+
+    @IsString()
+    @IsNotEmpty()
     version: string;
+
+    @IsEmpty()
     inputs?: WorkflowInputDef;
+
+    @IsEmpty()
     outputs?: WorkflowOutputDef;
+
+    @IsNotEmpty()
     nodes: NodeDef[];
+
+    @IsNotEmpty()
     edges: EdgeDef[];
 }
 
@@ -89,7 +116,8 @@ export interface VMState {
     outputs: Record<string, any>;
     errors?: any;
 }
-export class CreateWorkflowDto extends WorkflowDefinition { }
+export class CreateWorkflowDto extends WorkflowDefinition {
+}
 
 export interface CheckpointData {
     checkpointId: string;
