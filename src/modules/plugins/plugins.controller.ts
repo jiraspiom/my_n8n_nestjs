@@ -1,10 +1,12 @@
 // src/modules/plugins/plugins.controller.ts
 
 import { Controller, Post, Get, Delete, Body, Param, UseGuards } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
 import { PluginsService } from './plugins.service';
 import { PluginManifest } from './plugin.interface';
 import { TenantGuard } from '../../shared/guards/tenant.guard';
 
+@ApiTags('Plugins')
 @Controller('plugins')
 @UseGuards(TenantGuard)
 export class PluginsController {

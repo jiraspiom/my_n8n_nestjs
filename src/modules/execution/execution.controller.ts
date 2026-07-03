@@ -1,9 +1,11 @@
 // src/modules/execution/execution.controller.ts
 
 import { Controller, Post, Get, Param, Body, Query, UseGuards } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
 import { ExecutionService } from './execution.service';
 import { TenantGuard } from '../../shared/guards/tenant.guard';
 
+@ApiTags('Executions')
 @Controller('executions')
 @UseGuards(TenantGuard)
 export class ExecutionController {

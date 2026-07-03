@@ -1,10 +1,12 @@
 // src/modules/workflow/workflow.controller.ts
 
 import { Controller, Post, Get, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
 import { WorkflowService } from './workflow.service';
 import { WorkflowDefinition } from '../../core/types';
 import { TenantGuard } from '../../shared/guards/tenant.guard';
 
+@ApiTags('Workflows')
 @Controller('workflows')
 @UseGuards(TenantGuard)
 export class WorkflowController {

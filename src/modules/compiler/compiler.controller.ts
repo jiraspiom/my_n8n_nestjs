@@ -1,9 +1,11 @@
 // src/modules/compiler/compiler.controller.ts
 
 import { Controller, Post, Get, Param, Query, UseGuards } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
 import { CompilerService } from './compiler.service';
 import { TenantGuard } from '../../shared/guards/tenant.guard';
 
+@ApiTags('Compiler')
 @Controller('workflows')
 @UseGuards(TenantGuard)
 export class CompilerController {
