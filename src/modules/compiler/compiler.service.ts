@@ -9,9 +9,9 @@ import { ExecutionPlan, WFIS } from '../../core/types';
 export class CompilerService {
     constructor(private readonly workflowService: WorkflowService) { }
 
-    compile(workflowId: string, version?: string): { plan: ExecutionPlan; wfis: WFIS; compileTime: string } {
+    async compile(workflowId: string, version?: string): Promise<{ plan: ExecutionPlan; wfis: WFIS; compileTime: string }> {
         try {
-            const wf = this.workflowService.findOne(workflowId, version);
+            const wf = await this.workflowService.findOne(workflowId, version);
             const startTime = Date.now();
             const compiled = WorkflowCompiler.compile(wf);
             const compileTimeMs = Date.now() - startTime;
@@ -25,9 +25,9 @@ export class CompilerService {
         }
     }
 
-    getCompileStatus(workflowId: string, version?: string) {
+    async getCompileStatus(workflowId: string, version?: string) {
         try {
-            const wf = this.workflowService.findOne(workflowId, version);
+            const wf = await this.workflowService.findOne(workflowId, version);
             const compiled = WorkflowCompiler.compile(wf);
             return {
                 workflowId,

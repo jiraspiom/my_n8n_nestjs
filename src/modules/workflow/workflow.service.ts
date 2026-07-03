@@ -1,38 +1,51 @@
 // src/modules/workflow/workflow.service.ts
 
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { FlowForgeDatabase } from '../../core/database';
+import { Injectable, Inject, NotFoundException, BadRequestException } from '@nestjs/common';
+import type { IWorkflowRepository } from '../../domain/interfaces/workflow.repository';
+import { WorkflowEntity } from '../../domain/entities/workflow.entity';
 import { WorkflowDefinition } from '../../core/types';
+import { ValidateWorkflowUseCase } from '../../application/use-cases/validate-workflow.use-case';
 
 @Injectable()
 export class WorkflowService {
-    create(wf: WorkflowDefinition) {
-        FlowForgeDatabase.saveWorkflow(wf);
+    constructor(
+        @Inject('IWorkflowRepository')
+        private readonly workflowRepository: IWorkflowRepository,
+        private readonly validateWorkflowUseCase: ValidateWorkflowUseCase
+    ) { }
+
+    async create(wf: WorkflowDefinition) {
+        const validation = this.validateWorkflowUseCase.execute(wf);
+        if (!validation.isValid) {
+            throw new BadRequestException(`Workflow validation failed: ${validation.errors.join(', ')}`);
+        }
+
+        const entity = new WorkflowEntity(wf.id, wf.version, wf);
+        await this.workflowRepository.save(entity);
         return { success: true, id: wf.id, version: wf.version };
     }
 
-    findOne(id: string, version?: string): WorkflowDefinition {
-        const wf = FlowForgeDatabase.getWorkflow(id, version);
-        if (!wf) {
+    async findOne(id: string, version?: string): Promise<WorkflowDefinition> {
+        const entity = await this.workflowRepository.findOne(id, version);
+        if (!entity) {
             throw new NotFoundException(`Workflow with ID "${id}"${version ? ` and version "${version}"` : ''} not found.`);
         }
-        return wf;
+        return entity.definition;
     }
 
-    findVersions(id: string): string[] {
-        const versions = FlowForgeDatabase.listWorkflowVersions(id);
-        if (versions.length === 0) {
+    async findVersions(id: string): Promise<string[]> {
+        const entities = await this.workflowRepository.findVersions(id);
+        if (entities.length === 0) {
             throw new NotFoundException(`Workflow with ID "${id}" has no versions.`);
         }
-        return versions;
+        return entities.map(e => e.version);
     }
 
-    remove(id: string) {
-        const existing = FlowForgeDatabase.getWorkflow(id);
-        if (!existing) {
+    async remove(id: string) {
+        const success = await this.workflowRepository.remove(id);
+        if (!success) {
             throw new NotFoundException(`Workflow with ID "${id}" not found.`);
         }
-        FlowForgeDatabase.deleteWorkflow(id);
         return { success: true, message: `Workflow "${id}" deleted successfully.` };
     }
 }
