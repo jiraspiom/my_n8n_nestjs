@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>FlowForge Platform - Visual Builder</title>
+  <!-- Google Fonts & Custom Visual Styles -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  
+  <!-- Vis.js for Graph Visualisation (CDN) -->
+  <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+  
+  <style>
+    :root {
+      --bg-dark: #0b0f19;
+      --panel-bg: rgba(17, 24, 39, 0.7);
+      --border-color: rgba(255, 255, 255, 0.08);
+      --accent-blue: #3b82f6;
+      --accent-blue-hover: #2563eb;
+      --accent-green: #10b981;
+      --accent-yellow: #f59e0b;
+      --accent-red: #ef4444;
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --font-sans: 'Outfit', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header Styling */
+    header {
+      height: 60px;
+      border-bottom: 1px solid var(--border-color);
+      background: rgba(11, 15, 25, 0.9);
+      backdrop-filter: blur(12px);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 24px;
+      z-index: 10;
+    }
+
+    .logo-container {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-container h1 {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      background: linear-gradient(135deg, #60a5fa, #3b82f6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .logo-badge {
+      font-size: 10px;
+      font-weight: 600;
+      color: #3b82f6;
+      background: rgba(59, 130, 246, 0.1);
+      border: 1px solid rgba(59, 130, 246, 0.2);
+      padding: 2px 6px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+
+    .settings-bar {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .input-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .input-group label {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .header-input {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-family: var(--font-sans);
+      outline: none;
+      transition: all 0.2s;
+    }
+
+    .header-input:focus {
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+    }
+
+    /* Main Layout Grid */
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 280px 1fr 340px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Left Sidebar: Node Palette */
+    .sidebar-left {
+      background: rgba(17, 24, 39, 0.4);
+      border-right: 1px solid var(--border-color);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      overflow-y: auto;
+    }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+    }
+
+    .palette-item {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-color);
+      padding: 12px;
+      border-radius: 8px;
+      cursor: grab;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .palette-item:hover {
+      background: rgba(255, 255, 255, 0.07);
+      border-color: rgba(59, 130, 246, 0.4);
+      transform: translateY(-1px);
+    }
+
+    .palette-item-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      color: white;
+    }
+
+    .icon-http { background: #3b82f6; }
+    .icon-if { background: #f59e0b; }
+    .icon-transform { background: #10b981; }
+    .icon-event { background: #8b5cf6; }
+
+    .palette-item-info h4 {
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .palette-item-info p {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Middle Canvas Area */
+    .canvas-container {
+      position: relative;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: 20px 20px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #network-canvas {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Control Toolbar (Floating in Canvas) */
+    .canvas-toolbar {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      background: rgba(17, 24, 39, 0.85);
+      border: 1px solid var(--border-color);
+      backdrop-filter: blur(12px);
+      padding: 8px 12px;
+      border-radius: 8px;
+      display: flex;
+      gap: 10px;
+      z-index: 5;
+    }
+
+    .btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      font-family: var(--font-sans);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+      outline: none;
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-primary {
+      background: var(--accent-blue);
+      border-color: var(--accent-blue);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-blue-hover);
+      border-color: var(--accent-blue-hover);
+    }
+
+    .btn-success {
+      background: var(--accent-green);
+      border-color: var(--accent-green);
+    }
+
+    .btn-success:hover {
+      background: #059669;
+      border-color: #059669;
+    }
+
+    /* Right Sidebar: configuration and Debugging */
+    .sidebar-right {
+      background: rgba(17, 24, 39, 0.7);
+      backdrop-filter: blur(20px);
+      border-left: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .tabs-header {
+      display: flex;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .tab-btn {
+      flex: 1;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      padding: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+      text-align: center;
+      transition: all 0.2s;
+      border-bottom: 2px solid transparent;
+    }
+
+    .tab-btn.active {
+      color: var(--accent-blue);
+      border-bottom-color: var(--accent-blue);
+      background: rgba(59, 130, 246, 0.05);
+    }
+
+    .tab-content {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-group label {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .form-input {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      outline: none;
+      transition: all 0.2s;
+      font-family: var(--font-sans);
+    }
+
+    .form-input:focus {
+      border-color: var(--accent-blue);
+    }
+
+    .form-textarea {
+      min-height: 80px;
+      resize: vertical;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    /* Logs & Traces Panel */
+    .log-panel {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 10px;
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .log-line {
+      line-height: 1.5;
+    }
+
+    .log-info { color: #8ba4f9; }
+    .log-warn { color: #f59e0b; }
+    .log-error { color: #ee5b5b; }
+
+    /* Modal inputs */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+    }
+
+    .modal-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal {
+      background: var(--bg-dark);
+      border: 1px solid var(--border-color);
+      padding: 24px;
+      border-radius: 12px;
+      width: 400px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .modal-hdr {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    /* Status indicator */
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 4px;
+    }
+    .status-badge-running { background: rgba(245, 158, 11, 0.1); color: #f59e0b; }
+    .status-badge-completed { background: rgba(16, 185, 129, 0.1); color: #10b981; }
+    .status-badge-failed { background: rgba(239, 68, 68, 0.1); color: #ef4444; }
+    .status-badge-idle { background: rgba(255, 255, 255, 0.05); color: var(--text-muted); }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo-container">
+      <h1>FlowForge</h1>
+      <span class="logo-badge">Visual Builder</span>
+    </div>
+    <div class="settings-bar">
+      <div class="input-group">
+        <label for="tenantInput">Tenant:</label>
+        <input type="text" id="tenantInput" class="header-input" value="default-tenant">
+      </div>
+      <div class="input-group">
+        <label for="workflowIdInput">Workflow ID:</label>
+        <input type="text" id="workflowIdInput" class="header-input" value="order-workflow">
+      </div>
+      <button class="btn btn-primary" onclick="saveWorkflowToServer()">Save</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Left Panel: Nodes Palette -->
+    <div class="sidebar-left">
+      <h3 class="section-title">Nodes Palette</h3>
+      
+      <div class="palette-item" onclick="addNewNode('http.request')">
+        <div class="palette-item-icon icon-http">🌐</div>
+        <div class="palette-item-info">
+          <h4>HTTP Request</h4>
+          <p>GET/POST API handler</p>
+        </div>
+      </div>
+
+      <div class="palette-item" onclick="addNewNode('condition.if')">
+        <div class="palette-item-icon icon-if">⚡</div>
+        <div class="palette-item-info">
+          <h4>Condition IF</h4>
+          <p>Evaluate boolean paths</p>
+        </div>
+      </div>
+
+      <div class="palette-item" onclick="addNewNode('data.transform')">
+        <div class="palette-item-icon icon-transform">⚙</div>
+        <div class="palette-item-info">
+          <h4>Transform Data</h4>
+          <p>Text/Object templates</p>
+        </div>
+      </div>
+
+      <div class="palette-item" onclick="addNewNode('event.emit')">
+        <div class="palette-item-icon icon-event">🔔</div>
+        <div class="palette-item-info">
+          <h4>Emit Event</h4>
+          <p>Track metrics & triggers</p>
+        </div>
+      </div>
+      
+      <div style="margin-top: 10px; border-top: 1px solid var(--border-color); padding-top: 15px;">
+        <h3 class="section-title">Edges connection</h3>
+        <p style="font-size: 11px; color: var(--text-muted); line-height: 1.4;">
+          Drag from output node port (e.g. <b>success</b>) and drop on target input port (e.g. <b>input</b> or <b>condition</b>).
+        </p>
+      </div>
+
+      <div style="margin-top: auto; padding-top: 10px;">
+        <button class="btn" style="width: 100%" onclick="loadTemplateWorkflow()">Load Demo Template</button>
+      </div>
+    </div>
+
+    <!-- Middle Canvas Area -->
+    <div class="canvas-container">
+      <div class="canvas-toolbar">
+        <button class="btn btn-success" onclick="openStartModal()">Assemble & Run</button>
+        <button class="btn" onclick="clearCanvas()">Clear All</button>
+        <button class="btn" onclick="network.fit()">Fit Screen</button>
+      </div>
+      
+      <!-- Graph Canvas -->
+      <div id="network-canvas"></div>
+    </div>
+
+    <!-- Right Panel: Configurations & Real-time Debugging -->
+    <div class="sidebar-right">
+      <div class="tabs-header">
+        <button class="tab-btn active" id="btnTabEdit" onclick="switchRightTab('edit')">Configure</button>
+        <button class="tab-btn" id="btnTabDebug" onclick="switchRightTab('debug')">Live Monitor</button>
+      </div>
+
+      <!-- Tab Content: Node Editor -->
+      <div class="tab-content" id="tabContentEdit">
+        <div id="noSelectedNodeWarning" style="color: var(--text-muted); font-size:12px; text-align:center; padding-top:20px;">
+          Select a node on the canvas to configure its parameters.
+        </div>
+        
+        <div id="nodeEditorForm" style="display: none; flex-direction: column; gap:16px;">
+          <h3 id="editorNodeId" style="font-size:14px; font-weight:700; color:var(--accent-blue);">nodeId</h3>
+          
+          <div class="form-group">
+            <label>Node ID</label>
+            <input type="text" id="nodeIdField" class="form-input" onchange="updateNodeIdFromForm()">
+          </div>
+
+          <!-- HTTP Parameters -->
+          <div id="httpParams" style="display:none; flex-direction:column; gap:12px;">
+            <div class="form-group">
+              <label>HTTP Method</label>
+              <select id="httpMethodField" class="form-input" onchange="updateSelectedNodeData()">
+                <option value="GET">GET</option>
+                <option value="POST">POST</option>
+                <option value="PUT">PUT</option>
+                <option value="DELETE">DELETE</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>URL (with params, e.g. /{orderId})</label>
+              <input type="text" id="httpUrlField" class="form-input" placeholder="https://api.com/items/{id}" onchange="updateSelectedNodeData()">
+            </div>
+          </div>
+
+          <!-- Condition IF Parameters -->
+          <div id="ifParams" style="display:none; flex-direction:column; gap:12px;">
+            <div class="form-group">
+              <label>Condition Expression (JavaScript evaluated)</label>
+              <input type="text" id="ifConditionField" class="form-input" placeholder="{{ getOrder.success !== undefined }}" onchange="updateSelectedNodeData()">
+            </div>
+          </div>
+
+          <!-- Transform Parameters -->
+          <div id="transformParams" style="display:none; flex-direction:column; gap:12px;">
+            <div class="form-group">
+              <label>Mapping Template (JSON or String interpolation)</label>
+              <textarea id="transformTemplateField" class="form-input form-textarea" placeholder='{"status": "processed"}' onchange="updateSelectedNodeData()"></textarea>
+            </div>
+          </div>
+
+          <!-- Event Emit Parameters -->
+          <div id="eventParams" style="display:none; flex-direction:column; gap:12px;">
+            <div class="form-group">
+              <label>Event Name</label>
+              <input type="text" id="eventNameField" class="form-input" placeholder="order.processed" onchange="updateSelectedNodeData()">
+            </div>
+            <div class="form-group">
+              <label>Payload Expr</label>
+              <input type="text" id="eventPayloadField" class="form-input" placeholder="$context.getOrder.success" onchange="updateSelectedNodeData()">
+            </div>
+          </div>
+          
+          <button class="btn btn-danger" style="margin-top: 10px;" onclick="deleteSelectedNode()">Delete Node</button>
+        </div>
+      </div>
+
+      <!-- Tab Content: Live VM Debugger -->
+      <div class="tab-content" id="tabContentDebug" style="display: none;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:12px; font-weight:600; color:var(--text-muted);">Execution ID</span>
+          <span id="activeExecId" style="font-size:12px; font-family:var(--font-mono);">none</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:12px; font-weight:600; color:var(--text-muted);">Status</span>
+          <span id="activeExecStatus" class="status-badge status-badge-idle">idle</span>
+        </div>
+
+        <div style="display:flex; gap:8px;">
+          <button class="btn" style="flex:1;" id="btnCancelExec" disabled onclick="cancelActiveExecution()">Cancel</button>
+          <button class="btn" style="flex:1;" id="btnRetryExec" disabled onclick="retryActiveExecution()">Retry</button>
+        </div>
+
+        <h4 style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-top:10px;">Execution Logs</h4>
+        <div class="log-panel" id="debugLogs">
+          <div style="color:var(--text-muted); font-style:italic;">Logs will output here when execution runs...</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Run Inputs Modal -->
+  <div class="modal-overlay" id="startModal">
+    <div class="modal">
+      <div class="modal-hdr">Launch Workflow Execution</div>
+      <div class="form-group">
+        <label>Workflow Inputs (JSON Object)</label>
+        <textarea id="runInputsBody" class="form-input form-textarea" style="min-height:120px;">{
+  "orderId": "1"
+}</textarea>
+      </div>
+      <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button class="btn" onclick="closeStartModal()">Cancel</button>
+        <button class="btn btn-success" onclick="triggerWorkflowRun()">Execute VM</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Vis.js Global configurations
+    let nodesArray = [];
+    let edgesArray = [];
+    let network = null;
+    let selectedNodeId = null;
+    let selectedRightTab = 'edit';
+    let activeExecutionId = null;
+    let pollInterval = null;
+
+    // Default vis-network setup
+    const container = document.getElementById('network-canvas');
+
+    function initNetwork() {
+      const data = {
+        nodes: new vis.DataSet(nodesArray),
+        edges: new vis.DataSet(edgesArray)
+      };
+      
+      const options = {
+        interaction: {
+          hover: true,
+          navigationButtons: true,
+          keyboard: true
+        },
+        manipulation: {
+          enabled: false
+        },
+        edges: {
+          arrows: {
+            to: { enabled: true, scaleFactor: 1.1 }
+          },
+          color: { color: 'rgba(255, 255, 255, 0.3)', hover: '#3b82f6', highlight: '#3b82f6' },
+          width: 2,
+          smooth: {
+            type: 'cubicBezier',
+            forceDirection: 'horizontal',
+            roundness: 0.5
+          }
+        },
+        nodes: {
+          shape: 'box',
+          margin: 12,
+          font: { color: '#ffffff', size: 14, face: 'Outfit' },
+          color: {
+            background: 'rgba(17, 24, 39, 0.9)',
+            border: 'rgba(255, 255, 255, 0.12)',
+            highlight: { background: 'rgba(59, 130, 246, 0.3)', border: '#3b82f6' }
+          },
+          borderWidth: 1.5
+        },
+        physics: {
+          enabled: false
+        }
+      };
+
+      network = new vis.Network(container, data, options);
+
+      // Event listener for clicks
+      network.on('selectNode', function (params) {
+        selectedNodeId = params.nodes[0];
+        displayNodeConfiguration(selectedNodeId);
+      });
+
+      network.on('deselectNode', function (params) {
+        selectedNodeId = null;
+        displayNodeConfiguration(null);
+      });
+    }
+
+    // Toggle tab functions
+    function switchRightTab(tab) {
+      selectedRightTab = tab;
+      document.getElementById('btnTabEdit').classList.toggle('active', tab === 'edit');
+      document.getElementById('btnTabDebug').classList.toggle('active', tab === 'debug');
+      document.getElementById('tabContentEdit').style.display = tab === 'edit' ? 'flex' : 'none';
+      document.getElementById('tabContentDebug').style.display = tab === 'debug' ? 'flex' : 'none';
+    }
+
+    // Manage node palette additions
+    function addNewNode(type) {
+      const idx = nodesArray.length + 1;
+      const nodeId = `${type.split('.')[0]}_${idx}`;
+      
+      const nodeStyles = {
+        'http.request': { background: '#1e3a8a', border: '#3b82f6' },
+        'condition.if': { background: '#78350f', border: '#d97706' },
+        'data.transform': { background: '#064e3b', border: '#059669' },
+        'event.emit': { background: '#4c1d95', border: '#7c3aed' }
+      };
+
+      const style = nodeStyles[type] || { background: '#111827', border: '#374151' };
+
+      const visualNode = {
+        id: nodeId,
+        label: `${nodeId}\n[${type}]`,
+        x: 100 + nodesArray.length * 150,
+        y: 150 + (nodesArray.length % 2 === 0 ? 50 : 0),
+        data: {
+          id: nodeId,
+          type: type,
+          inputs: {},
+          outputs: getDefaultOutputs(type)
+        },
+        color: style
+      };
+
+      nodesArray.push(visualNode);
+      
+      // If we already have node ports, display edge guidance.
+      // Auto connect from previous node for quick demo builds
+      if (nodesArray.length > 1) {
+        const prev = nodesArray[nodesArray.length - 2];
+        const fromPort = prev.data.type === 'condition.if' ? 'true' : 'success';
+        const toPort = type === 'condition.if' ? 'condition' : 'input';
+        
+        edgesArray.push({
+          id: `edge_${Date.now()}`,
+          from: prev.id,
+          to: nodeId,
+          label: `${fromPort} ➔ ${toPort}`,
+          data: {
+            fromPort: fromPort,
+            toPort: toPort
+          }
+        });
+      }
+
+      refreshNetwork();
+    }
+
+    function getDefaultOutputs(type) {
+      if (type === 'condition.if') return { true: 'success', false: 'failed' };
+      if (type === 'http.request') return { success: 'object', error: 'object' };
+      if (type === 'data.transform') return { output: 'any' };
+      if (type === 'event.emit') return { success: 'boolean' };
+      return {};
+    }
+
+    function displayNodeConfiguration(nodeId) {
+      const editor = document.getElementById('nodeEditorForm');
+      const warning = document.getElementById('noSelectedNodeWarning');
+
+      if (!nodeId) {
+        editor.style.display = 'none';
+        warning.style.display = 'block';
+        return;
+      }
+
+      editor.style.display = 'flex';
+      warning.style.display = 'none';
+
+      const visNode = nodesArray.find(n => n.id === nodeId);
+      document.getElementById('editorNodeId').innerText = `${visNode.data.id} (${visNode.data.type})`;
+      document.getElementById('nodeIdField').value = visNode.data.id;
+
+      // Hide all specific parameter forms
+      document.getElementById('httpParams').style.display = 'none';
+      document.getElementById('ifParams').style.display = 'none';
+      document.getElementById('transformParams').style.display = 'none';
+      document.getElementById('eventParams').style.display = 'none';
+
+      // Load specific parameter forms
+      if (visNode.data.type === 'http.request') {
+        document.getElementById('httpParams').style.display = 'flex';
+        document.getElementById('httpMethodField').value = visNode.data.inputs.method || 'GET';
+        document.getElementById('httpUrlField').value = visNode.data.inputs.url || '';
+      } else if (visNode.data.type === 'condition.if') {
+        document.getElementById('ifParams').style.display = 'flex';
+        document.getElementById('ifConditionField').value = visNode.data.inputs.condition || '';
+      } else if (visNode.data.type === 'data.transform') {
+        document.getElementById('transformParams').style.display = 'flex';
+        let rawVal = visNode.data.inputs.template || '';
+        if (typeof rawVal === 'object') {
+          rawVal = JSON.stringify(rawVal, null, 2);
+        }
+        document.getElementById('transformTemplateField').value = rawVal;
+      } else if (visNode.data.type === 'event.emit') {
+        document.getElementById('eventParams').style.display = 'flex';
+        document.getElementById('eventNameField').value = visNode.data.inputs.eventName || '';
+        document.getElementById('eventPayloadField').value = visNode.data.inputs.payloadExpr || '';
+      }
+    }
+
+    function updateNodeIdFromForm() {
+      const newId = document.getElementById('nodeIdField').value.trim();
+      if (!newId || !selectedNodeId) return;
+
+      const idx = nodesArray.findIndex(n => n.id === selectedNodeId);
+      if (idx !== -1) {
+        // Update all related edge connections
+        edgesArray.forEach(edge => {
+          if (edge.from === selectedNodeId) edge.from = newId;
+          if (edge.to === selectedNodeId) edge.to = newId;
+        });
+
+        nodesArray[idx].id = newId;
+        nodesArray[idx].data.id = newId;
+        nodesArray[idx].label = `${newId}\n[${nodesArray[idx].data.type}]`;
+        selectedNodeId = newId;
+
+        refreshNetwork();
+        displayNodeConfiguration(selectedNodeId);
+      }
+    }
+
+    function updateSelectedNodeData() {
+      if (!selectedNodeId) return;
+      const visNode = nodesArray.find(n => n.id === selectedNodeId);
+      if (!visNode) return;
+
+      if (visNode.data.type === 'http.request') {
+        visNode.data.inputs.method = document.getElementById('httpMethodField').value;
+        visNode.data.inputs.url = document.getElementById('httpUrlField').value;
+      } else if (visNode.data.type === 'condition.if') {
+        visNode.data.inputs.condition = document.getElementById('ifConditionField').value;
+      } else if (visNode.data.type === 'data.transform') {
+        const rawTpl = document.getElementById('transformTemplateField').value;
+        try {
+          visNode.data.inputs.template = JSON.parse(rawTpl);
+        } catch {
+          visNode.data.inputs.template = rawTpl;
+        }
+      } else if (visNode.data.type === 'event.emit') {
+        visNode.data.inputs.eventName = document.getElementById('eventNameField').value;
+        visNode.data.inputs.payloadExpr = document.getElementById('eventPayloadField').value;
+      }
+    }
+
+    function deleteSelectedNode() {
+      if (!selectedNodeId) return;
+      
+      // Filter out node
+      nodesArray = nodesArray.filter(n => n.id !== selectedNodeId);
+      // Filter out related edges
+      edgesArray = edgesArray.filter(edge => edge.from !== selectedNodeId && edge.to !== selectedNodeId);
+      
+      selectedNodeId = null;
+      refreshNetwork();
+      displayNodeConfiguration(null);
+    }
+
+    function clearCanvas() {
+      nodesArray = [];
+      edgesArray = [];
+      refreshNetwork();
+      displayNodeConfiguration(null);
+    }
+
+    function refreshNetwork() {
+      if (network) {
+        network.setData({
+          nodes: new vis.DataSet(nodesArray),
+          edges: new vis.DataSet(edgesArray)
+        });
+      } else {
+        initNetwork();
+      }
+    }
+
+    // Modal launchers
+    function openStartModal() {
+      document.getElementById('startModal').classList.add('open');
+    }
+
+    function closeStartModal() {
+      document.getElementById('startModal').classList.remove('open');
+    }
+
+    // Build overall FFL definition from canvas
+    function buildWorkflowDefinition() {
+      const id = document.getElementById('workflowIdInput').value || 'workflow';
+      
+      const nodes = nodesArray.map(n => ({
+        id: n.data.id,
+        type: n.data.type,
+        inputs: n.data.inputs,
+        outputs: n.data.outputs
+      }));
+
+      // Gather edges
+      const edges = edgesArray.map(e => {
+        // Label format example: "success ➔ input"
+        const parts = e.label.split('➔').map(s => s.trim());
+        const fromPort = parts[0] || 'success';
+        const toPort = parts[1] || 'input';
+        return {
+          from: `${e.from}.${fromPort}`,
+          to: `${e.to}.${toPort}`
+        };
+      });
+
+      return {
+        id,
+        version: '1.0.0',
+        inputs: {
+          orderId: 'string'
+        },
+        outputs: {
+          status: 'string'
+        },
+        nodes,
+        edges
+      };
+    }
+
+    // Save workflow to NestJS Server
+    async function saveWorkflowToServer() {
+      const tenant = document.getElementById('tenantInput').value || 'default-tenant';
+      const def = buildWorkflowDefinition();
+
+      try {
+        const response = await fetch('/workflows', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-tenant-id': tenant
+          },
+          body: JSON.stringify(def)
+        });
+        
+        const data = await response.json();
+        if (response.ok) {
+          alert(`Success: Workflow "${def.id}" saved to tenant "${tenant}"!`);
+        } else {
+          alert(`Error: ${data.message || 'Failed to save workflow'}`);
+        }
+      } catch (err) {
+        alert(`Error communicating with backend: ${err.message}`);
+      }
+    }
+
+    // Assemble, validate, compile and trigger VM run
+    async function triggerWorkflowRun() {
+      closeStartModal();
+      switchRightTab('debug');
+
+      const tenant = document.getElementById('tenantInput').value || 'default-tenant';
+      const def = buildWorkflowDefinition();
+      
+      const inputStr = document.getElementById('runInputsBody').value;
+      let runInputs = {};
+      try {
+        runInputs = JSON.parse(inputStr);
+      } catch {
+        alert('Invalid Inputs JSON. Please fix and run again.');
+        return;
+      }
+
+      const logPanel = document.getElementById('debugLogs');
+      logPanel.innerHTML = `<div class="log-line log-info">[SYSTEM] Saving workflow definition...</div>`;
+
+      try {
+        // 1. Save workflow
+        let response = await fetch('/workflows', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-tenant-id': tenant },
+          body: JSON.stringify(def)
+        });
+        
+        if (!response.ok) {
+          const errData = await response.json();
+          throw new Error(errData.message || 'Failed to save workflow');
+        }
+
+        // 2. Start compile and get output
+        logPanel.innerHTML += `<div class="log-line log-info">[SYSTEM] Compiling FFL to WFIS Instruction Set...</div>`;
+        response = await fetch(`/workflows/${def.id}/compile?version=1.0.0`, {
+          method: 'POST',
+          headers: { 'x-tenant-id': tenant }
+        });
+        
+        const compiled = await response.ok ? await response.json() : null;
+        if (!compiled) {
+          const errData = await response.json();
+          throw new Error(errData.message || 'Failed to compile workflow');
+        }
+
+        logPanel.innerHTML += `<div class="log-line log-info">[SYSTEM] Compilation successful. Instructions compiled: ${compiled.wfis.instructions.length}</div>`;
+
+        // 3. Trigger execution run
+        logPanel.innerHTML += `<div class="log-line log-info">[SYSTEM] Deploying instruction set on VM instance...</div>`;
+        response = await fetch('/executions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-tenant-id': tenant },
+          body: JSON.stringify({
+            workflowId: def.id,
+            inputs: runInputs
+          })
+        });
+
+        const execMeta = await response.json();
+        if (!response.ok) {
+          throw new Error(execMeta.message || 'Failed to trigger execution');
+        }
+
+        activeExecutionId = execMeta.executionId;
+        document.getElementById('activeExecId').innerText = activeExecutionId;
+        
+        // Start polling logs
+        startPollingExecution(activeExecutionId, tenant);
+      } catch (err) {
+        logPanel.innerHTML += `<div class="log-line log-error">[SYSTEM_ERROR] Failed pipeline: ${err.message}</div>`;
+      }
+    }
+
+    function startPollingExecution(execId, tenant) {
+      if (pollInterval) clearInterval(pollInterval);
+      
+      document.getElementById('btnCancelExec').disabled = false;
+      document.getElementById('btnRetryExec').disabled = true;
+
+      pollInterval = setInterval(async () => {
+        try {
+          const res = await fetch(`/executions/${execId}`, {
+            headers: { 'x-tenant-id': tenant }
+          });
+          if (!res.ok) return;
+
+          const state = await res.json();
+          
+          // Update status badge
+          const badge = document.getElementById('activeExecStatus');
+          badge.className = `status-badge status-badge-${state.status}`;
+          badge.innerText = state.status;
+
+          // Render Logs
+          const logPanel = document.getElementById('debugLogs');
+          logPanel.innerHTML = '';
+          state.logs.forEach(l => {
+            const time = l.timestamp.split('T')[1].substring(0, 8);
+            const levelClass = `log-${l.level}`;
+            logPanel.innerHTML += `<div class="log-line ${levelClass}">[${time}] [${l.level.toUpperCase()}] ${l.message}</div>`;
+          });
+          logPanel.scrollTop = logPanel.scrollHeight;
+
+          // Highlight node execution colors on network canvas
+          highlightActiveNetworkNodes(state.executedNodes);
+
+          if (state.status !== 'running') {
+            clearInterval(pollInterval);
+            document.getElementById('btnCancelExec').disabled = true;
+            if (state.status === 'failed' || state.status === 'cancelled') {
+              document.getElementById('btnRetryExec').disabled = false;
+            }
+          }
+        } catch (err) {
+          console.error('Error polling VM stats:', err);
+        }
+      }, 500);
+    }
+
+    function highlightActiveNetworkNodes(executedNodes) {
+      // executedNodes value details: Record<nodeId, 'completed' | 'skipped' | 'failed'>
+      // Highlight canvas nodes matching active VM executor statuses
+      nodesArray.forEach(node => {
+        const status = executedNodes[node.id];
+        if (status === 'completed') {
+          node.color = { background: '#047857', border: '#10b981' }; // green
+        } else if (status === 'skipped') {
+          node.color = { background: '#374151', border: '#4b5563' }; // dark gray
+        } else if (status === 'failed') {
+          node.color = { background: '#991b1b', border: '#ef4444' }; // red
+        }
+      });
+      refreshNetwork();
+    }
+
+    async function cancelActiveExecution() {
+      if (!activeExecutionId) return;
+      const tenant = document.getElementById('tenantInput').value || 'default-tenant';
+      try {
+        const res = await fetch(`/executions/${activeExecutionId}/cancel`, {
+          method: 'POST',
+          headers: { 'x-tenant-id': tenant }
+        });
+        if (res.ok) {
+          alert('Cancellation request submitted.');
+        }
+      } catch (err) {
+        alert('Failed to cancel: ' + err.message);
+      }
+    }
+
+    async function retryActiveExecution() {
+      if (!activeExecutionId) return;
+      const tenant = document.getElementById('tenantInput').value || 'default-tenant';
+      try {
+        const res = await fetch(`/executions/${activeExecutionId}/retry`, {
+          method: 'POST',
+          headers: { 'x-tenant-id': tenant }
+        });
+        const data = await res.json();
+        if (res.ok) {
+          activeExecutionId = data.executionId;
+          document.getElementById('activeExecId').innerText = activeExecutionId;
+          startPollingExecution(activeExecutionId, tenant);
+        } else {
+          alert('Failed to retry: ' + data.message);
+        }
+      } catch (err) {
+        alert('Failed to retry: ' + err.message);
+      }
+    }
+
+    // Load templates
+    function loadTemplateWorkflow() {
+      clearCanvas();
+
+      nodesArray = [
+        {
+          id: 'getOrder',
+          label: 'getOrder\n[http.request]',
+          x: 100, y: 150,
+          data: {
+            id: 'getOrder',
+            type: 'http.request',
+            inputs: {
+              url: 'https://jsonplaceholder.typicode.com/posts/{orderId}',
+              method: 'GET'
+            },
+            outputs: { success: 'order', error: 'error' }
+          },
+          color: { background: '#1e3a8a', border: '#3b82f6' }
+        },
+        {
+          id: 'checkOrder',
+          label: 'checkOrder\n[condition.if]',
+          x: 350, y: 150,
+          data: {
+            id: 'checkOrder',
+            type: 'condition.if',
+            inputs: {
+              condition: '{{ getOrder.success !== undefined }}'
+            },
+            outputs: { true: 'success', false: 'failed' }
+          },
+          color: { background: '#78350f', border: '#d97706' }
+        },
+        {
+          id: 'transformData',
+          label: 'transformData\n[data.transform]',
+          x: 600, y: 100,
+          data: {
+            id: 'transformData',
+            type: 'data.transform',
+            inputs: {
+              template: {
+                status: 'success',
+                message: 'Order {getOrder.success.title} processed!'
+              }
+            },
+            outputs: { output: 'success' }
+          },
+          color: { background: '#064e3b', border: '#059669' }
+        }
+      ];
+
+      edgesArray = [
+        {
+          id: 'edge_1',
+          from: 'getOrder', to: 'checkOrder',
+          label: 'success ➔ condition',
+          data: { fromPort: 'success', toPort: 'condition' }
+        },
+        {
+          id: 'edge_2',
+          from: 'checkOrder', to: 'transformData',
+          label: 'true ➔ input',
+          data: { fromPort: 'true', toPort: 'input' }
+        }
+      ];
+
+      refreshNetwork();
+    }
+
+    // Startup script
+    window.onload = function() {
+      // Load standard net
+      initNetwork();
+      loadTemplateWorkflow();
+    };
+  </script>
+</body>
+</html>
